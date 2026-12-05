@@ -1,0 +1,133 @@
+/* ==========================================================================
+   Lembar: buku catatan 3D.
+   Hanya buku di atas latar polos: tanpa meja, tanpa bilah. Semua tombol ada di
+   sampul depan (lihat .cover-tools di book.css). Panel dan dialog di bawah
+   hanya muncul di atas buku saat tombolnya ditekan.
+   ========================================================================== */
+:root {
+  --bg: #f1e7cf; /* samakan dengan THEME_COLOR di lib/constants.ts */
+  --text: #f4e9d5;
+  --muted: #bda98c;
+  --accent: #eab976;
+  --line: rgba(255, 233, 199, .14);
+  --paper: #f8efd7;
+  --font-ui: var(--font-jakarta), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hand: cursive;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .4 0 0 0 0 .22 .5 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  --leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none; /* tidak ada tarik-untuk-muat-ulang saat menulis di PWA */
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ---------- Layar penuh: hanya buku ---------- */
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+.desk {
+  position: absolute;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+.ready .desk { opacity: 1; }
+
+/* ---------- Panel ---------- */
+.panel {
+  position: absolute; z-index: 40;
+  /* di tepi kanan, dipusatkan secara vertikal */
+  inset-block: 0; margin-block: auto; height: fit-content;
+  right: max(12px, env(safe-area-inset-right));
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  color-scheme: dark;
+  overflow-x: hidden; overflow-y: auto;
+  padding: 16px;
+  background: rgba(30, 20, 14, .97); /* hampir pekat: panel menutupi sampul bertombol di belakangnya */
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 30px 70px rgba(60, 38, 14, .5);
+  animation: pop .16s ease-out;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+.panel h2 { margin: 0 0 9px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.panel .group + .group { margin-top: 16px; }
+.fontgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chip {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  min-width: 0; padding: 7px 11px 8px; text-align: left;
+  border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04);
+}
+.chip:hover { background: rgba(255, 255, 255, .09); }
+.chip[aria-pressed="true"] { border-color: var(--accent); background: rgba(234, 185, 118, .16); }
+.chip .sample { font-size: 23px; line-height: 1.1; color: #fff3da; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip .nm { font-size: 10.5px; color: var(--muted); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); gap: 3px; }
+.seg button { padding: 7px 4px; border-radius: 9px; border: 0; background: transparent; font-size: 13px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: rgba(234, 185, 118, .24); color: #fbe5bd; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .18); position: relative; }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px #1e140e, 0 0 0 4px var(--accent); }
+.papergrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pp { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px 7px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); font-size: 11px; color: var(--muted); }
+.pp[aria-pressed="true"] { border-color: var(--accent); background: rgba(234, 185, 118, .16); color: #fbe5bd; }
+.pp i { display: block; width: 100%; aspect-ratio: 4 / 3.4; border-radius: 4px; background-color: var(--paper); }
+.pp i.p-lines { background-image: linear-gradient(to bottom, transparent 6px, rgba(104, 134, 170, .55) 6px 7px); background-size: 100% 8px; }
+.pp i.p-grid { background-image: linear-gradient(to right, rgba(104, 134, 170, .5) 1px, transparent 1px), linear-gradient(to bottom, rgba(104, 134, 170, .5) 1px, transparent 1px); background-size: 8px 8px; }
+.pp i.p-dots { background-image: radial-gradient(circle, rgba(90, 100, 120, .7) 1px, transparent 1.4px); background-size: 8px 8px; }
+
+.panel-toc { width: min(320px, calc(100vw - 24px)); }
+.toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.toc button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; border: 1px solid transparent; background: transparent; text-align: left; }
+.toc button:hover { background: rgba(255, 255, 255, .07); }
+.toc button[aria-current="true"] { background: rgba(234, 185, 118, .16); border-color: rgba(234, 185, 118, .4); }
+.toc .no { flex: none; width: 46px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc .pv { min-width: 0; flex: 1; font-family: var(--hand); font-size: 22px; line-height: 1.15; color: #fff3da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc .pv.empty { color: var(--muted); font-family: var(--font-ui); font-size: 12.5px; font-style: italic; }
+
+.panel-menu { width: min(290px, calc(100vw - 24px)); padding: 8px; }
+.panel-menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+.mi { display: block; width: 100%; padding: 10px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left; font-size: 13.5px; }
+.mi:hover { background: rgba(255, 255, 255, .08); }
+.mi.danger { color: #f2a592; }
+.mi:disabled { opacity: .4; cursor: default; }
+
+/* ---------- Dialog dan toast ---------- */
+.modal { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(10, 6, 3, .55); backdrop-filter: blur(3px); }
+.dialog { color-scheme: dark; width: min(380px, 100%); padding: 22px; border-radius: 18px; background: #261a12; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); animation: pop .16s ease-out; }
+.dialog h3 { margin: 0 0 8px; font-size: 17px; }
+.dialog p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #dccbb0; text-wrap: pretty; }
+.actions { display: flex; justify-content: flex-end; gap: 10px; }
+.btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); font-size: 13.5px; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #2a1a0a; }
+.btn.primary.danger { background: #e58e78; border-color: #e58e78; }
+.toast { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 70; max-width: calc(100vw - 32px); transform: translate(-50%, 12px); padding: 10px 16px; border-radius: 999px; background: rgba(250, 238, 212, .96); color: #2d2014; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .dialog { animation: none; }
+  .desk, .stage, .toast { transition: none; }
+}
+
+/* Tampilan sementara saat bundel aplikasi dimuat (dynamic import) */
+.app.boot { pointer-events: none; }
